@@ -1,127 +1,114 @@
 # 💧 GlucoGuide
 
-**AI-Based Diabetes Prediction, Classification & Personalized Recommendation System**  
+**AI-based diabetes stage prediction with explainable results and a nutrition assistant.**
 *Predict. Explain. Prevent.*
 
-A graduation project developed under the DIGILIANS, Track: Applied AI & Data Analytics.
+Graduation project, DIGILIANS (Applied AI & Data Analytics track), supervised by Dr. Kamel El-Hadad.
+
+![GlucoGuide pipeline](assets/pipeline.png)
+
+| 🧪 Patient records | 🎯 Classes | 🏆 Deployed model | 📈 Accuracy | 📊 ROC-AUC |
+|:---:|:---:|:---:|:---:|:---:|
+| **100,000** | **5 stages** | **XGBoost** | **91.6%** | **0.951** |
+
+> **Decision-support tool, not a medical diagnosis.** See [Limitations](#️-limitations).
 
 ---
 
-## 🌟 System Overview & UI
+## 📌 The Problem
 
-<p align="center">
-  <img src="مشروع التخرج.jpg" alt="GlucoGuide Web Interface" width="100%"/>
-</p>
+According to the [IDF Diabetes Atlas (11th edition)](https://diabetesatlas.org/), **589 million adults** lived with diabetes in 2024, projected to reach **853 million by 2050**, and about **43%** of them are undiagnosed.
 
----
-
-## 📊 Project Infographic
-
-<p align="center">
-  <img src="infogrphe.jpg" alt="GlucoGuide Project Infographic" width="100%"/>
-</p>
-
----
-
-## 🎯 The Problem
-
-Diabetes is one of the fastest-growing global health challenges — **589M adults** live with it worldwide (projected to reach **853M by 2050**), and **43% of them don't know it yet**. Egypt has the **highest diabetes burden in the MENA region**, with **13.2 million adults affected** and an age-standardised prevalence roughly double the global average.
-
-Existing tools fall short in several ways:
-- **Prediction without explanation** — models optimize accuracy but give no rationale clinicians or patients can trust.
-- **No personalized guidance** — few systems translate a risk score into actionable, individual advice.
-- **No lifestyle simulation** — users can't explore "what if" scenarios (e.g. quitting smoking, sleeping more, becoming active).
-- **Fragmented features** — clinical and behavioral/lifestyle data are rarely combined in one predictive framework.
-- **Limited real-world deployment** — most models stay inside research notebooks.
-
-## 💡 The Solution
-
-**GlucoGuide** is an end-to-end AI platform that turns raw patient data into a trustworthy, actionable prevention plan:
-
-`Patient Data → AI Risk Prediction → SHAP Explanation → RAG Nutrition Support → Web Interface → Doctor Monitoring`
-
-It combines **machine learning risk prediction**, **explainable AI (SHAP)**, an **evidence-grounded RAG nutrition assistant**, and an **interactive Streamlit web application** — unifying accuracy, explainability, personalization, and real-world usability in a single platform.
-
-## 👥 Who It's For
-
-- **Patients / at-risk individuals** — enter their data, get a risk score with a plain explanation, simulate lifestyle changes, and ask nutrition questions.
-- **Doctors & clinicians** — monitor multiple patients, prioritize high-risk cases, verify OCR-extracted lab values, and use SHAP explanations to support clinical discussion.
-- **Clinics & health platforms** — integrate a transparent, auditable AI layer into existing care workflows.
-
-## ✅ Value Delivered
-
-Better decisions · Healthier outcomes · Lower costs · Stronger prevention — by connecting AI, clinical expertise, and nutrition science into one proactive care loop (Prediction → Explainability → Personalization → Prevention).
-
----
+Most prediction projects stop at a score. We wanted a system that also **explains** its prediction, answers **nutrition questions** from a trusted source, and can be **used through a web interface**.
 
 ## 🧠 What We Built
 
-### Dataset
-- **100,000 patient records**, **31 original features** (Kaggle Diabetes Healthcare Dataset)
-- Feature groups: **Demographic** (age, gender, ethnicity, education, income, employment), **Lifestyle** (smoking, alcohol, physical activity, diet score, sleep, screen time), **Medical History** (family history, hypertension, cardiovascular history), **Clinical & Laboratory** (BMI, waist-hip ratio, blood pressure, HDL/LDL, triglycerides, glucose, insulin, HbA1c)
-- Target variable: `diagnosed_diabetes`. Leakage-prone fields (`diabetes_risk_score`, `Diagnosis_encoded`) were explicitly excluded.
+![Web interface](assets/web-interface.jpg)
 
-### Machine Learning Pipeline
-Data → Preprocessing → Feature Engineering → Feature Selection → Model Training → Model Evaluation → Final Model
+| Component | What it does |
+|---|---|
+| **Stage classifier** | Predicts one of 5 outcomes: No Diabetes, Pre-Diabetes, Type 1, Type 2, Gestational |
+| **Explainability (SHAP)** | Shows which features pushed a patient's prediction up or down |
+| **RAG nutrition assistant** | Answers diet questions using a clinical nutrition textbook, with source chunks |
+| **OCR** | Extracts lab values from uploaded medical reports to reduce manual entry |
+| **Web app** | Patient and Doctor portals, risk result with confidence, chat assistant |
 
-- **Preprocessing:** cleaning & validation, encoding & scaling, stratified 80/15/5 train/validation/test split.
-- **Feature engineering:** created clinically meaningful ratios — BMI-to-Waist-Hip Ratio (central obesity), Total Cholesterol-to-HDL Ratio (cardiometabolic risk), Triglyceride-Glucose (TyG) Index (insulin resistance), Sleep-to-Screen Time Ratio (lifestyle balance), and a Postprandial-to-Fasting Glucose Ratio.
-- **Feature selection:** Mutual Information analysis to retain the strongest predictive features; a PCA experiment reduced the feature space from 32 features to 3 components while retaining 95.57% of variance.
-- **Class imbalance study:** compared Original vs. ROS vs. SMOTE vs. SMOTEENN resampling — the original (imbalanced) data gave the best overall performance and was used for final training.
-- **Model training & tuning:** GridSearchCV with stratified cross-validation, identical preprocessing across all models, all experiments tracked in MLflow.
+## 🔬 How We Did It
 
-### Models Compared
-Five algorithms were trained and evaluated on identical data: **SVM**, **Random Forest**, **XGBoost**, **LightGBM**, and a **Multi-Layer Perceptron (MLP)** neural network used as the deep learning benchmark for capturing nonlinear feature interactions.
+1. **Data:** Kaggle healthcare dataset, 100,000 records, 31 features, no missing values.
+2. **Leakage control:** `diagnosed_diabetes` and `diabetes_risk_score` were excluded, since the diagnosis label maps almost perfectly to the stage.
+3. **Preprocessing:** StandardScaler + OneHotEncoder, stratified **80/15/5** train/validation/test split.
+4. **Imbalance study:** Original vs Random Oversampling vs SMOTE vs SMOTEENN. The original data performed best (accuracy 0.9169, ROC-AUC 0.9510), so no resampling was used.
+5. **Modeling:** SVM, Random Forest, XGBoost, LightGBM and MLP, all tracked in **MLflow**.
+6. **Feature experiments:** four clinical ratios (BMI/WHR, cholesterol/HDL, TyG index, sleep/screen) did **not** improve results and were dropped. Mutual Information removed 9 low-information features and added one glucose ratio. PCA (32 to 3 components, 95.57% variance) lowered accuracy to about 82% and was not used.
+7. **Deep learning:** a regularized Keras network (64-32-16, BatchNorm, Dropout, L2) matched XGBoost but trained about 186× slower.
+8. **Final model:** XGBoost, using 12 clinical and demographic inputs: age, gender, height, weight, HbA1c, fasting and postprandial glucose, total cholesterol, systolic BP, family history, physical activity, insulin.
 
-| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
-|---|---|---|---|---|---|
+## 📊 Results
+
+![Model comparison](assets/results.png)
+
+Baseline models on the validation set (15,000 patients):
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|:---:|:---:|:---:|:---:|:---:|
 | SVM | 86.93% | 87.40% | 86.93% | 86.95% | 93.88% |
-| **MLP (Neural Network)** | 90.47% | 91.23% | 90.47% | 90.42% | 94.42% |
+| MLP | 90.47% | 91.23% | 90.47% | 90.42% | 94.42% |
 | Random Forest | 91.63% | 92.59% | 91.63% | 91.52% | 94.86% |
-| **XGBoost (Final Model)** | **91.63%** | **92.58%** | **91.63%** | **91.54%** | **95.12%** 🏆 |
-| LightGBM | 91.20% | 91.95% | 91.20% | 91.10% | 94.95% |
+| **XGBoost** | **91.63%** | **92.58%** | **91.63%** | **91.54%** | **95.12%** |
+| LightGBM | 91.70% | 92.62% | 91.70% | 91.60% | 95.14% |
+| Keras NN (after feature engineering) | 91.51% | 92.39% | 91.51% | 91.42% | 95.11% |
 
-**XGBoost** was selected as the final model for its highest overall performance, robustness, ability to handle feature complexity, native SHAP compatibility, and efficient deployment footprint.
+The top ensemble models are within 0.1 percentage points of each other. **XGBoost was chosen for deployment** because it is just as accurate, trains in about 2.5 s (vs 462 s for the neural network), predicts faster, and works natively with SHAP.
 
-### Explainable AI
-Used **SHAP** to turn every prediction into a transparent explanation:
-- **Global importance:** ranks features by overall impact — **HbA1c** is the strongest predictor, followed by postprandial and fasting glucose, then family history and age.
-- **Individual explanation:** shows how each feature influenced a specific patient's risk score.
-- This builds clinical trust and lets doctors verify *why* a patient was flagged as high-risk.
+### 🔎 Explainability
 
-### RAG Nutrition Assistant
-An evidence-grounded Retrieval-Augmented Generation (RAG) assistant answers patient nutrition questions using a trusted clinical source (*Nutritional Management of Diabetes Mellitus* — Frost, 2003), processed into **271 pages / 312 chunks**:
+In the EDA, **HbA1c** (r = 0.68) and postprandial glucose (r = 0.63) are the features most correlated with the diabetes stage, and in the SHAP example in the notebook HbA1c is also the strongest factor behind the prediction. Every prediction comes with the top factors that pushed it up or down.
 
-`Document Cleaning → Section-Aware Chunking → BM25 + Semantic Index → Hybrid Retrieval (50/50 lexical + semantic) → Cross-Encoder Reranking → Context Filtering → Grounded Answer`
+### 🥗 RAG Nutrition Assistant
 
-This ensures every nutrition answer is generated **only from retrieved, verified evidence** — not hallucinated.
+`Textbook (271 pages) → 312 chunks → TF-IDF + BM25 + embeddings (all-MiniLM-L6-v2) → top-20 retrieval → cross-encoder reranking → context → local LLM (llama3.2 via Ollama) → answer with sources`
 
-### Platform Features
-- **Risk prediction** with confidence score and diabetes-stage classification
-- **SHAP-based explainability** for every prediction
-- **Lifestyle simulation** — explore how changing smoking, activity, sleep, or BMI affects risk
-- **RAG-powered nutrition Q&A assistant**
-- **OCR** for automated extraction from lab reports
-- **Interactive Streamlit web app** with separate Patient and Doctor portals
-- **Doctor dashboard** for monitoring multiple patients and reviewing high-risk cases
+- Source: *Nutritional Management of Diabetes Mellitus* (Frost, 2003).
+- Best retrieval setting used roughly equal weights for the three retrievers (Recall@20 = 1.00 on our small evaluation set).
 
----
+## ⚠️ Limitations
 
-## 🛠️ Tech Stack
-`Python` · `Scikit-learn` · `XGBoost` · `LightGBM` · `MLP / Neural Networks` · `SHAP` · `RAG (BM25 + Semantic Search + Cross-Encoder Reranking)` · `OCR` · `LLMs` · `Streamlit` · `MLflow`
+- **Rare classes are not detected.** Gestational (278 records) and Type 1 (122 records) have precision and recall of 0 on the validation set. Overall accuracy is driven by the three large classes, and macro F1 is about 0.55.
+- The dataset is a public Kaggle dataset, so results are not clinical validation.
+- The RAG evaluation set is small, and local LLM generation took about 2 minutes in a sample run.
+- Not intended to replace a doctor.
 
 ## 🔭 Future Work
-CGM (Continuous Glucose Monitor) integration · Clinical/EHR integration · Longitudinal patient monitoring · RAG knowledge base expansion · Advanced OCR for diverse lab formats · Automated model recalibration · Smart clinical alerts
 
-## 🎓 About the Project
-Graduation project — DIGILIANS, Track: Applied AI & Data Analytics  
+Detect rare classes (class weights, more data) · CGM and EHR integration · longitudinal monitoring · larger RAG knowledge base · OCR for more lab formats · model recalibration · clinical alerts
+
+## 🔗 Live Demos
+
+- 🌐 [Website](https://gluco-guide-lac.vercel.app/)
+- 📊 [Streamlit dashboard](https://diabetic-dashboard-mluddkxkxgwjjkkzddbcxe.streamlit.app/)
+- 🗺️ [Diabetes world analysis](https://healthcare-dashboard-v7vm.bolt.host/)
+
+## 🗂️ Repository Structure
+
+```
+├── Notebook/
+│   ├── Graduation_notebook_(4).ipynb                  # EDA, models, MLflow, SHAP
+│   └── adapted_rag_pipeline_diabetes_nutrition.ipynb  # RAG pipeline
+├── Documentation and Persentation/                    # Thesis, slides, demo links
+├── assets/                                            # README images
+```
+
+## 👩‍💻 Team
+
+Shahinaz Abdelawad · Samah Mohamed Mesilhy · Samar Ahmed Mahmoud · Safaa Samy Mohamed · Haidy Ashraf AbdElazeam · Sally El Sayed Mostafa
+
 Supervisor: Dr. Kamel El-Hadad · Track Head: Dr. Aya Hossam
 
-**Team:** Shahinaz Abdelawad · Samah Mohamed Mesilhy · Samar Ahmed Mahmoud · Safaa Samy Mohamed · Haidy Ashraf AbdElazeam · Sally El Sayed Mostafa
-
 ### My Role
-Worked on the machine learning modeling track — building and evaluating the **MLP neural network model** as the deep learning benchmark, contributing to **feature engineering** (clinically-derived ratio features and their evaluation via Mutual Information/PCA), and developing the **RAG-based nutrition assistant** (document processing, hybrid retrieval, and grounded answer generation).
 
----
+Machine learning modeling: the **MLP** and **Keras neural network** benchmarks, **feature engineering** experiments (clinical ratios evaluated with Mutual Information and PCA), and the **RAG nutrition assistant** (document processing, hybrid retrieval, grounded answers).
 
-*"From Prediction to Prevention."*
+## 📊 Project Infographic
+
+![Infographic](assets/infographic.jpg)
